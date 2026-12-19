@@ -98,42 +98,10 @@ find "${TMP_DIR}/dtbs" -type f -name "*.dtb" \
     -exec basename {} \;
 [ -f "${DUMP}/dtbo.img" ] && cp -f "${DUMP}/dtbo.img" "${MY_DIR}/dtbs/dtbo.img" && echo "  - dtbs/dtbo.img"
 
+
 ### Modules
 # Cleanup / Preparation
 for MODULE_FOLDER in "${MODULE_FOLDERS[@]}"; do
-    rm -rf "${MY_DIR}/${MODULE_FOLDER}"
-    mkdir "${MY_DIR}/${MODULE_FOLDER}"
-done
-
-# Copy
-for MODULE_FOLDER in "${MODULE_FOLDERS[@]}"; do
-    MODULE_SRC="${DUMP}/${MODULE_FOLDER}"
-
-    if [ "${MODULE_FOLDER}" == "vendor_ramdisk" ]; then
-        lz4 -qd "${TMP_DIR}/vendor_boot.out/vendor_ramdisk00" "${TMP_DIR}/vendor_ramdisk.cpio"
-        7z x "${TMP_DIR}/vendor_ramdisk.cpio" -o"${TMP_DIR}/vendor_ramdisk" > /dev/null
-        MODULE_SRC="${TMP_DIR}/vendor_ramdisk"
-    elif [ ! -d "${MODULE_SRC}" ] && [ -f "${DUMP}/${MODULE_FOLDER}.img" ]; then
-        echo "Extracting ${MODULE_FOLDER}.img..."
-        MODULE_SRC="${TMP_DIR}/${MODULE_FOLDER}_extracted"
-        extract_img "${DUMP}/${MODULE_FOLDER}.img" "${MODULE_SRC}" || continue
-    fi
-
-    if [ "${MODULE_FOLDER}" == "system_dlkm" ]; then
-        cp -r "${MODULE_SRC}/flatten/." "${MY_DIR}/${MODULE_FOLDER}/flatten/"
-        cp -r "${MODULE_SRC}/lib/." "${MY_DIR}/${MODULE_FOLDER}/lib/"
-        find "${MODULE_SRC}/flatten/" "${MODULE_SRC}/lib/." -type f \
-            -exec printf "  - ${MODULE_FOLDER}/" \; \
-            -exec realpath --relative-to="${MODULE_SRC}" {} \;
-
-    else
-        find "${MODULE_SRC}/lib/modules" -type f \
-            -exec cp {} "${MY_DIR}/${MODULE_FOLDER}/" \; \
-            -exec printf "  - ${MODULE_FOLDER}/" \; \
-            -exec basename {} \;
-    fi
-
-    for MODULE_FOLDER in "${MODULE_FOLDERS[@]}"; do
     rm -rf "${MY_DIR}/${MODULE_FOLDER}"
     mkdir -p "${MY_DIR}/${MODULE_FOLDER}"
 done
