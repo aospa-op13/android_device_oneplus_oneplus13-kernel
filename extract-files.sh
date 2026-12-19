@@ -1,4 +1,3 @@
-
 #!/bin/bash
 #
 # Copyright (C) 2023 Paranoid Android
