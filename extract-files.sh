@@ -167,18 +167,10 @@ for MODULE_FOLDER in "${MODULE_FOLDERS[@]}"; do
             ' sh "${MODULE_SRC}" {} +
 
         continue
-    fi
 
-    # Skip missing module directories
-    if [ ! -d "${MODULE_SRC}" ]; then
-        echo "Skipping ${MODULE_FOLDER}: directory not found"
-        continue
-    fi
-
-    # Extract vendor_ramdisk and vendor_dlkm modules
-    if [ -d "${MODULE_SRC}/lib/modules" ]; then
+    else
         find "${MODULE_SRC}/lib/modules" -type f \
-            -exec cp -a {} "${MY_DIR}/${MODULE_FOLDER}/" \; \
+            -exec cp {} "${MY_DIR}/${MODULE_FOLDER}/" \; \
             -exec printf "  - ${MODULE_FOLDER}/" \; \
             -exec basename {} \;
     fi
