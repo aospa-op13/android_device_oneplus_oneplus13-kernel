@@ -126,7 +126,14 @@ for MODULE_FOLDER in "${MODULE_FOLDERS[@]}"; do
             -exec printf "  - ${MODULE_FOLDER}/" \; \
             -exec realpath --relative-to="${MODULE_SRC}" {} \;
 
-    elif SYSTEM_DLKM_IMG="${DUMP}/system_dlkm.img"
+    else
+        find "${MODULE_SRC}/lib/modules" -type f \
+            -exec cp {} "${MY_DIR}/${MODULE_FOLDER}/" \; \
+            -exec printf "  - ${MODULE_FOLDER}/" \; \
+            -exec basename {} \;
+    fi
+
+    if SYSTEM_DLKM_IMG="${DUMP}/system_dlkm.img"
          MODULE_SRC="${TMP_DIR}/system_dlkm"
 
         if [ ! -f "${SYSTEM_DLKM_IMG}" ]; then
@@ -156,13 +163,7 @@ for MODULE_FOLDER in "${MODULE_FOLDERS[@]}"; do
                 done
             ' sh "${MODULE_SRC}" {} +
 
-        continue
-    else
-        find "${MODULE_SRC}/lib/modules" -type f \
-            -exec cp {} "${MY_DIR}/${MODULE_FOLDER}/" \; \
-            -exec printf "  - ${MODULE_FOLDER}/" \; \
-            -exec basename {} \;
-    fi
+    continue
 
     # Skip missing module directories
     if [ ! -d "${MODULE_SRC}" ]; then
