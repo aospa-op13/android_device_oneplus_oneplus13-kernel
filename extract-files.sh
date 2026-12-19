@@ -133,8 +133,40 @@ for MODULE_FOLDER in "${MODULE_FOLDERS[@]}"; do
             -exec basename {} \;
     fi
 
-    if SYSTEM_DLKM_IMG="${DUMP}/system_dlkm.img"
-         MODULE_SRC="${TMP_DIR}/system_dlkm"
+    for MODULE_FOLDER in "${MODULE_FOLDERS[@]}"; do
+    rm -rf "${MY_DIR}/${MODULE_FOLDER}"
+    mkdir -p "${MY_DIR}/${MODULE_FOLDER}"
+done
+
+# Copy / Extract
+for MODULE_FOLDER in "${MODULE_FOLDERS[@]}"; do
+    MODULE_SRC="${DUMP}/${MODULE_FOLDER}"
+
+    if [ "${MODULE_FOLDER}" == "vendor_ramdisk" ]; then
+        echo "Extracting vendor_ramdisk..."
+
+        RAMDISK=$(find "${TMP_DIR}/vendor_boot.out" \
+            -maxdepth 1 -type f -name 'vendor_ramdisk*' \
+            | sort | head -n 1)
+
+        if [ -z "${RAMDISK}" ]; then
+            echo "ERROR: vendor ramdisk not found!"
+            exit 1
+        fi
+
+        mkdir -p "${TMP_DIR}/vendor_ramdisk"
+
+        lz4 -qd "${RAMDISK}" "${TMP_DIR}/vendor_ramdisk.cpio"
+        7z x "${TMP_DIR}/vendor_ramdisk.cpio" \
+            -o"${TMP_DIR}/vendor_ramdisk" > /dev/null
+
+        MODULE_SRC="${TMP_DIR}/vendor_ramdisk"
+
+    elif [ "${MODULE_FOLDER}" == "system_dlkm" ]; then
+        echo "Extracting system_dlkm EROFS image..."
+
+        SYSTEM_DLKM_IMG="${DUMP}/system_dlkm.img"
+        MODULE_SRC="${TMP_DIR}/system_dlkm"
 
         if [ ! -f "${SYSTEM_DLKM_IMG}" ]; then
             echo "ERROR: system_dlkm.img not found!"
@@ -142,8 +174,11 @@ for MODULE_FOLDER in "${MODULE_FOLDERS[@]}"; do
         fi
 
         mkdir -p "${MODULE_SRC}"
-        fsck.erofs --extract="${MODULE_SRC}" "${SYSTEM_DLKM_IMG}"
 
+        fsck.erofs --extract="${MODULE_SRC}" \
+            "${SYSTEM_DLKM_IMG}"
+
+        # Preserve original directory structure
         for DIR in flatten lib; do
             if [ -d "${MODULE_SRC}/${DIR}" ]; then
                 mkdir -p "${MY_DIR}/${MODULE_FOLDER}/${DIR}"
@@ -163,7 +198,8 @@ for MODULE_FOLDER in "${MODULE_FOLDERS[@]}"; do
                 done
             ' sh "${MODULE_SRC}" {} +
 
-    continue
+        continue
+    fi
 
     # Skip missing module directories
     if [ ! -d "${MODULE_SRC}" ]; then
@@ -171,4 +207,11 @@ for MODULE_FOLDER in "${MODULE_FOLDERS[@]}"; do
         continue
     fi
 
+    # Extract vendor_ramdisk and vendor_dlkm modules
+    if [ -d "${MODULE_SRC}/lib/modules" ]; then
+        find "${MODULE_SRC}/lib/modules" -type f \
+            -exec cp -a {} "${MY_DIR}/${MODULE_FOLDER}/" \; \
+            -exec printf "  - ${MODULE_FOLDER}/" \; \
+            -exec basename {} \;
+    fi
 done
