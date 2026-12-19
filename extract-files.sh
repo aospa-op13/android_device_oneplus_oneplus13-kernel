@@ -271,7 +271,7 @@ for MODULE_FOLDER in "${MODULE_FOLDERS[@]}"; do
     # vendor_ramdisk / vendor_dlkm modules
     if [ -d "${MODULE_SRC}/lib/modules" ]; then
         find "${MODULE_SRC}/lib/modules" -type f \
-            -exec cp -a {} "${MY_DIR}/${MODULE_FOLDER}/" \; \
+            -exec cp {} "${MY_DIR}/${MODULE_FOLDER}/" \; \
             -exec printf "  - ${MODULE_FOLDER}/" \; \
             -exec basename {} \;
     else
