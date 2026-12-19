@@ -125,10 +125,49 @@ for MODULE_FOLDER in "${MODULE_FOLDERS[@]}"; do
         find "${MODULE_SRC}/flatten/" "${MODULE_SRC}/lib/." -type f \
             -exec printf "  - ${MODULE_FOLDER}/" \; \
             -exec realpath --relative-to="${MODULE_SRC}" {} \;
+
+    elif SYSTEM_DLKM_IMG="${DUMP}/system_dlkm.img"
+         MODULE_SRC="${TMP_DIR}/system_dlkm"
+
+        if [ ! -f "${SYSTEM_DLKM_IMG}" ]; then
+            echo "ERROR: system_dlkm.img not found!"
+            exit 1
+        fi
+
+        mkdir -p "${MODULE_SRC}"
+        fsck.erofs --extract="${MODULE_SRC}" "${SYSTEM_DLKM_IMG}"
+
+        for DIR in flatten lib; do
+            if [ -d "${MODULE_SRC}/${DIR}" ]; then
+                mkdir -p "${MY_DIR}/${MODULE_FOLDER}/${DIR}"
+
+                cp -a "${MODULE_SRC}/${DIR}/." \
+                    "${MY_DIR}/${MODULE_FOLDER}/${DIR}/"
+            fi
+        done
+
+        find "${MODULE_SRC}" -type f \
+            -exec sh -c '
+                ROOT="$1"
+                shift
+                for FILE do
+                    printf "  - system_dlkm/%s\n" \
+                        "${FILE#"$ROOT"/}"
+                done
+            ' sh "${MODULE_SRC}" {} +
+
+        continue
     else
         find "${MODULE_SRC}/lib/modules" -type f \
             -exec cp {} "${MY_DIR}/${MODULE_FOLDER}/" \; \
             -exec printf "  - ${MODULE_FOLDER}/" \; \
             -exec basename {} \;
     fi
+
+    # Skip missing module directories
+    if [ ! -d "${MODULE_SRC}" ]; then
+        echo "Skipping ${MODULE_FOLDER}: directory not found"
+        continue
+    fi
+
 done
